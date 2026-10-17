@@ -6,4 +6,8 @@ class ControladorAutenticacao {
   static void alternarLogin() {
     estaLogado = !estaLogado;
   }
+
+  /// Identificador enviado ao back-end (curtidas e comentários).
+  /// É nulo quando não há sessão iniciada.
+  static String? get usuarioLogado => estaLogado ? nomeUsuarioAtual : null;
 }

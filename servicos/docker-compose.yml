@@ -1,0 +1,95 @@
+# Back-end do app "Informação Nutricional".
+# Um serviço = um container. Banco e servidor de arquivos também são containers.
+#
+#   produtos     -> http://localhost:5001   (lista paginada, busca, detalhe)
+#   comentarios  -> http://localhost:5002   (lista paginada e cadastro)
+#   curtidas     -> http://localhost:5003   (curtir / descurtir)
+#   banco        -> MySQL (apenas rede interna + 127.0.0.1:5004)
+#   arquivos     -> http://localhost:5005   (imagens dos alimentos, via nginx)
+
+x-ambiente-banco: &ambiente-banco
+  BANCO_HOST: banco
+  BANCO_USUARIO: root
+  BANCO_SENHA: ${MYSQL_ROOT_PASSWORD}
+  BANCO_NOME: ${MYSQL_DATABASE}
+
+services:
+  banco:
+    image: mysql:8.0
+    container_name: banco
+    hostname: banco
+    restart: always
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_0900_ai_ci --default-time-zone=-03:00
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+    ports:
+      - "127.0.0.1:5004:3306"
+    volumes:
+      - dados_banco:/var/lib/mysql
+      - ./banco/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$${MYSQL_ROOT_PASSWORD} --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  produtos:
+    build: ./dockerfiles/python
+    container_name: produtos
+    hostname: produtos
+    restart: always
+    command: python /servico/produtos.py
+    environment: *ambiente-banco
+    volumes:
+      - ./produtos:/servico:ro
+    ports:
+      - "5001:5000"
+    depends_on:
+      banco:
+        condition: service_healthy
+
+  comentarios:
+    build: ./dockerfiles/python
+    container_name: comentarios
+    hostname: comentarios
+    restart: always
+    command: python /servico/comentarios.py
+    environment: *ambiente-banco
+    volumes:
+      - ./comentarios:/servico:ro
+    ports:
+      - "5002:5000"
+    depends_on:
+      banco:
+        condition: service_healthy
+
+  curtidas:
+    build: ./dockerfiles/python
+    container_name: curtidas
+    hostname: curtidas
+    restart: always
+    command: python /servico/curtidas.py
+    environment: *ambiente-banco
+    volumes:
+      - ./curtidas:/servico:ro
+    ports:
+      - "5003:5000"
+    depends_on:
+      banco:
+        condition: service_healthy
+
+  arquivos:
+    image: nginx:alpine
+    container_name: arquivos
+    hostname: arquivos
+    restart: always
+    volumes:
+      - ./imagens:/usr/share/nginx/html:ro
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "5005:80"
+
+volumes:
+  dados_banco:

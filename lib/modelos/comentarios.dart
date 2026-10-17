@@ -1,5 +1,5 @@
 class Comentario {
-  final String id;
+  final int id;
   final String nomeUsuario;
   final String conteudo;
   final DateTime criadoEm;
@@ -13,10 +13,10 @@ class Comentario {
 
   factory Comentario.fromJson(Map<String, dynamic> json) {
     return Comentario(
-      id: json['id'],
-      nomeUsuario: json['nomeUsuario'],
-      conteudo: json['conteudo'],
-      criadoEm: DateTime.parse(json['criadoEm']),
+      id: json['id'] as int,
+      nomeUsuario: json['nomeUsuario'] as String,
+      conteudo: json['conteudo'] as String,
+      criadoEm: DateTime.parse(json['criadoEm'] as String),
     );
   }
 }
